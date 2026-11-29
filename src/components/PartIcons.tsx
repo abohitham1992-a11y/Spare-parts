@@ -1,4 +1,4 @@
-import type { Category } from '@/types';
+import type { CategoryKey } from '@/types';
 
 interface IconProps {
   className?: string;
@@ -115,7 +115,7 @@ export function BeltIcon({ className }: IconProps) {
   );
 }
 
-const iconMap: Record<Category, (props: IconProps) => React.JSX.Element> = {
+const iconMap: Record<CategoryKey, (props: IconProps) => React.JSX.Element> = {
   bearing: BearingIcon,
   gear: GearIcon,
   pump: PumpIcon,
@@ -126,7 +126,7 @@ const iconMap: Record<Category, (props: IconProps) => React.JSX.Element> = {
   belt: BeltIcon,
 };
 
-export function PartIcon({ category, className }: { category: Category; className?: string }) {
+export function PartIcon({ category, className }: { category: CategoryKey; className?: string }) {
   const Cmp = iconMap[category];
   return <Cmp className={className} />;
 }

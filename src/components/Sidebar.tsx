@@ -1,5 +1,5 @@
 import { useI18n } from '@/i18n/I18nContext';
-import { LayoutDashboard, Boxes, Search, BarChart3, Database, Settings, X, Cpu } from 'lucide-react';
+import { LayoutDashboard, Boxes, Search, BarChart3, Database, Settings, X, Cpu, Send, Home } from 'lucide-react';
 
 interface SidebarProps {
   open: boolean;
