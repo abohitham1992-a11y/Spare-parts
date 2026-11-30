@@ -105,6 +105,66 @@ export async function deletePartImage(imageId: string): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * Upload an image file to Supabase Storage (bucket: part-images).
+ * Falls back to a base64 data URL if storage upload fails (e.g. bucket
+ * not configured), so images still work in the app.
+ */
+export async function uploadPartImage(file: File): Promise<string> {
+  const ext = file.name.split('.').pop() ?? 'jpg';
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  try {
+    const { data, error } = await supabase.storage
+      .from('part-images')
+      .upload(path, file, { contentType: file.type });
+    if (error) throw error;
+    const { data: urlData } = supabase.storage.from('part-images').getPublicUrl(data.path);
+    if (urlData?.publicUrl) return urlData.publicUrl;
+    throw new Error('No public URL returned');
+  } catch {
+    // Fallback: store as base64 data URL in the image_url column
+    return fileToDataUrl(file);
+  }
+}
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Bulk insert spare parts (used by Excel import). Returns the created rows
+ * and any error. Caller handles duplicate detection before calling.
+ */
+export async function bulkCreateSpareParts(
+  inputs: SparePartInput[],
+): Promise<{ success: SparePartRow[]; error: string | null }> {
+  if (inputs.length === 0) return { success: [], error: null };
+  const { data, error } = await supabase
+    .from('spare_parts')
+    .insert(inputs)
+    .select();
+  if (error) return { success: [], error: error.message };
+  return { success: data ?? [], error: null };
+}
+
+/** Fetch all spare part numbers + sp_numbers for duplicate detection */
+export async function fetchExistingPartKeys(): Promise<{ spNumbers: Set<string>; partNumbers: Set<string> }> {
+  const { data, error } = await supabase.from('spare_parts').select('sp_number, part_number');
+  if (error) throw error;
+  const spNumbers = new Set<string>();
+  const partNumbers = new Set<string>();
+  (data ?? []).forEach((r: { sp_number: string; part_number: string }) => {
+    spNumbers.add(r.sp_number.toLowerCase());
+    partNumbers.add(r.part_number.toLowerCase());
+  });
+  return { spNumbers, partNumbers };
+}
+
 // ---------- external requests ----------
 
 export async function fetchExternalRequests(): Promise<ExternalRequestRow[]> {

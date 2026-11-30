@@ -56,6 +56,8 @@ export interface SparePartRow {
   min_stock: number;
   unit_ar: string;
   unit_en: string;
+  price: number | null;
+  currency: string | null;
   criticality: Criticality;
   last_updated: string;
   created_at: string;
@@ -116,6 +118,12 @@ export interface InventoryMovementRow {
   created_at: string;
 }
 
+// ---------- Backward-compatible alias for the old in-memory SparePart type ----------
+// The old UI imported `SparePart` from here. Now that the app uses the DB
+// layer, everything should use `SparePartWithRelations` instead. This alias
+// keeps old imports compiling during the transition.
+export type SparePart = SparePartWithRelations;
+
 // ---------- UI-facing composite types (with joined relations) ----------
 
 export interface SparePartWithRelations extends SparePartRow {
@@ -141,6 +149,8 @@ export interface SparePartInput {
   min_stock: number;
   unit_ar: string;
   unit_en: string;
+  price: number | null;
+  currency: string | null;
   criticality: Criticality;
 }
 
